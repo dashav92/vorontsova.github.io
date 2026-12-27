@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:sample": "node scripts/build.mjs --sample",
-    "serve": "python3 -m http.server 8080 --directory site"
+    "serve": "python3 -m http.server 8080 --directory dist"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.0",

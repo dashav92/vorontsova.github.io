@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Daria Vorontsova – Cembalistin &amp; Pianistin</title>
   <meta name="description" content="Daria Vorontsova, Cembalistin und Pianistin. Zeitgenössische Musik und Historische Interpretationspraxis. Biografie und aktuelle Konzerttermine.">
+  <link rel="canonical" href="https://vorontsova.de/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:url" content="https://vorontsova.de/">
+  <meta property="og:title" content="Daria Vorontsova – Cembalistin &amp; Pianistin">
+  <meta property="og:description" content="Zeitgenössische Musik und Historische Interpretationspraxis. Biografie und aktuelle Konzerttermine.">
+  <meta property="og:image" content="https://vorontsova.de/assets/galerie/01-portraet-cembalo.jpg">
+  <meta property="og:image:width" content="1800">
+  <meta property="og:image:height" content="1200">
+  <meta property="og:image:alt" content="Daria Vorontsova am Cembalo">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0f0c14">
   <link rel="icon" href="assets/logo/dv-logo.svg" type="image/svg+xml">
   <link rel="icon" href="assets/logo/favicon-32.png" sizes="32x32" type="image/png">
@@ -13,6 +24,7 @@
   <link rel="preload" href="vendor/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/style.css">
+  <!-- build:jsonld -->
 </head>
 <body>
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
@@ -68,11 +80,11 @@
       <div class="events">
         <div class="events__lists">
           <ol class="events__list" id="event-list" aria-live="polite">
-            <li class="events__empty">Termine werden geladen …</li>
+            <!-- build:upcoming -->
           </ol>
-          <div class="events__past" id="past-events" hidden>
+          <div class="events__past" id="past-events" hidden><!-- build:past-visible -->
             <h3 class="events__past-title">Vergangene Konzerte</h3>
-            <ol class="events__list events__list--past" id="past-list"></ol>
+            <ol class="events__list events__list--past" id="past-list"><!-- build:past --></ol>
           </div>
         </div>
         <div class="events__map-wrap">

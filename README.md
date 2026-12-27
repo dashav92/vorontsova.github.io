@@ -7,8 +7,11 @@ Statische Website mit Veranstaltungskalender aus Google Calendar.
 1. Eine GitHub Action (`.github/workflows/deploy.yml`) läuft bei jedem Push, einmal täglich (frühmorgens) und auf Knopfdruck.
 2. `scripts/build.mjs` lädt den iCal-Feed des Google-Kalenders, löst Serientermine auf,
    geokodiert die Orte über Nominatim (OpenStreetMap) und schreibt `site/data/events.json`.
-3. Der Ordner `site/` wird auf GitHub Pages veröffentlicht. Im Browser rendert `site/assets/app.js`
-   die Terminliste und die Leaflet-Karte.
+3. Der Build kopiert `site/` nach `dist/` und trägt dort die Termine sowie strukturierte Daten
+   (schema.org) fest in `index.html` ein (`scripts/render.mjs`). So sehen Suchmaschinen sie ohne JavaScript.
+   Die Platzhalter `<!-- build:… -->` in `site/index.html` müssen dafür stehen bleiben.
+4. Der Ordner `dist/` wird auf GitHub Pages veröffentlicht. Im Browser aktualisiert `site/assets/app.js`
+   die Terminliste (kommend/vergangen) und zeichnet die Leaflet-Karte. `dist/` nie von Hand bearbeiten.
 
 ## Einrichtung
 

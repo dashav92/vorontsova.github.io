@@ -37,7 +37,8 @@
     if (!res.ok) throw new Error(res.status);
     data = await res.json();
   } catch (err) {
-    showEmpty('Die Termine konnten gerade nicht geladen werden.');
+    // Die beim Bauen fest eingetragenen Termine bleiben stehen, nur die Karte entfällt
+    hideMap();
     return;
   }
 
@@ -115,7 +116,10 @@
     items.set(e.id, li);
   }
 
+  // Fest eingetragene Termine durch den aktuellen Stand (kommend/vergangen) ersetzen
   list.textContent = '';
+  document.getElementById('past-list').textContent = '';
+  document.getElementById('past-events').hidden = true;
   if (upcoming.length) upcoming.forEach((e) => render(e, list));
   else list.append(el('li', 'events__empty', 'Zurzeit sind keine Konzerte angekündigt. Neue Termine folgen in Kürze.'));
 
@@ -206,6 +210,10 @@
   function showEmpty(text) {
     list.textContent = '';
     list.append(Object.assign(document.createElement('li'), { className: 'events__empty', textContent: text }));
+    hideMap();
+  }
+
+  function hideMap() {
     mapEl.hidden = true;
     document.querySelector('.events').style.gridTemplateColumns = '1fr';
   }

@@ -2,14 +2,16 @@
 //   1. Google-Kalender (iCal-Feed) laden -> site/data/events.json
 //   2. Veranstaltungsorte per Nominatim (OpenStreetMap) geokodieren, mit Cache
 //   3. Leaflet + Schriften aus node_modules nach site/vendor kopieren
+//   4. site/ nach dist/ kopieren und dort Termine + strukturierte Daten fest in index.html eintragen
 //
 // Aufruf:  node scripts/build.mjs            (echter Kalender)
 //          node scripts/build.mjs --sample   (Beispieldaten aus sample/sample.ics)
 
-import { readFile, writeFile, mkdir, cp } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import ICAL from 'ical.js';
+import { renderPage } from './render.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(await readFile(path.join(root, 'site.config.json'), 'utf8'));
@@ -222,6 +224,13 @@ for (const [family, variants] of fonts) {
     await cp(path.join(nm, '@fontsource', family, 'files', file), path.join(vendor, 'fonts', file));
   }
 }
+
+// Fertige Seite: Termine stehen direkt im HTML (Suchmaschinen, Browser ohne JavaScript)
+const dist = path.join(root, 'dist');
+await rm(dist, { recursive: true, force: true });
+await cp(path.join(root, 'site'), dist, { recursive: true });
+const template = await readFile(path.join(root, 'site', 'index.html'), 'utf8');
+await writeFile(path.join(dist, 'index.html'), renderPage(template, events, config));
 
 const mapped = events.filter((e) => e.lat != null).length;
 console.log(`${events.length} Termine geschrieben, ${mapped} davon mit Kartenposition.`);
