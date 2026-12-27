@@ -2,3 +2,5 @@ node_modules/
 .cache/
 site/vendor/
 site/data/
+import/
+.DS_Store
