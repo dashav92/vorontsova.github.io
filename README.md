@@ -11,7 +11,7 @@ Statische Website mit Veranstaltungskalender aus Google Calendar.
    (schema.org) fest in `index.html` ein (`scripts/render.mjs`). So sehen Suchmaschinen sie ohne JavaScript.
    Die Platzhalter `<!-- build:… -->` in `site/index.html` müssen dafür stehen bleiben.
 4. Der Ordner `dist/` wird auf GitHub Pages veröffentlicht. Im Browser aktualisiert `site/assets/app.js`
-   die Terminliste (kommend/vergangen) und zeichnet die Leaflet-Karte. `dist/` nie von Hand bearbeiten.
+   die Terminliste (kommend/vergangen) und zeichnet nach Klick auf „Karte laden“ die Leaflet-Karte. `dist/` nie von Hand bearbeiten.
 
 ## Einrichtung
 

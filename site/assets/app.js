@@ -142,70 +142,89 @@
     return;
   }
 
-  const map = L.map(mapEl, { scrollWheelZoom: false });
-  // Leaflet-Präfix ohne Flagge; die OSM-Namensnennung unten bleibt (Pflicht laut ODbL)
-  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
-  }).addTo(map);
+  // Datenschutz: Erst nach Klick werden Kacheln von OpenStreetMap geladen (dabei geht die
+  // IP-Adresse dorthin). Die Zustimmung wird nicht gespeichert und gilt bis zum Neuladen.
+  const consent = el('div', 'map-consent');
+  const loadBtn = el('button', 'button', 'Karte laden');
+  loadBtn.type = 'button';
+  const note = el('p', null, 'Beim Laden der Karte wird Ihre IP-Adresse an OpenStreetMap übertragen. ');
+  const more = el('a', null, 'Mehr zum Datenschutz');
+  more.href = 'datenschutz.html#karte';
+  note.append(more);
+  consent.append(loadBtn, note);
+  mapEl.append(consent);
+  loadBtn.addEventListener('click', () => {
+    consent.remove();
+    loadMap();
+    mapEl.focus({ preventScroll: true });
+  });
 
-  // Mehrere Termine am selben Ort teilen sich einen Marker
-  const places = new Map();
-  for (const e of mapped) {
-    const key = `${e.lat.toFixed(5)},${e.lon.toFixed(5)}`;
-    if (!places.has(key)) places.set(key, []);
-    places.get(key).push(e);
-  }
+  function loadMap() {
+    const map = L.map(mapEl, { scrollWheelZoom: false });
+    // Leaflet-Präfix ohne Flagge; die OSM-Namensnennung unten bleibt (Pflicht laut ODbL)
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
+    }).addTo(map);
 
-  const style = { radius: 8, color: '#e6c88c', weight: 2, fillColor: '#c9a45c', fillOpacity: 0.85 };
-  const pastStyle = { radius: 6, color: '#9a9088', weight: 2, fillColor: '#3a3440', fillOpacity: 0.9, dashArray: '2 3' };
-  const activeStyle = { radius: 12, fillColor: '#f6f0e4', fillOpacity: 1 };
-
-  function setActive(ids, on) {
-    for (const id of ids) items.get(id).classList.toggle('is-active', on);
-  }
-
-  // Orte nur mit vergangenen Terminen zuerst zeichnen, damit kommende obenauf liegen
-  const groups = [...places.values()].sort((a, b) => a.every((e) => e.past) ? -1 : b.every((e) => e.past) ? 1 : 0);
-  for (const group of groups) {
-    const popup = el('div');
-    group.forEach((e, i) => {
-      if (i) popup.append(el('hr'));
-      popup.append(
-        el('strong', null, e.title),
-        el('span', 'popup__when', `${e.past ? 'Vergangen · ' : ''}${fShort.format(startOf(e))} · ${whenText(e)}`),
-        el('span', null, e.location),
-      );
-    });
-    const ids = group.map((e) => e.id);
-    // Ort nur mit vergangenen Terminen -> grauer, gestrichelter Marker
-    const base = group.every((e) => e.past) ? pastStyle : style;
-    const marker = L.circleMarker([group[0].lat, group[0].lon], base).addTo(map).bindPopup(popup);
-    marker.on('popupopen', () => { marker.setStyle(activeStyle); setActive(ids, true); });
-    marker.on('popupclose', () => { marker.setStyle(base); setActive(ids, false); });
-
-    for (const e of group) {
-      const li = items.get(e.id);
-      li.classList.add('event--mapped');
-      const showOnMap = () => {
-        map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 12), { duration: 0.8 });
-        marker.openPopup();
-      };
-      li.addEventListener('click', (ev) => {
-        if (ev.target.closest('a, button')) return;
-        showOnMap();
-      });
-      // Für Tastatur und Screenreader: eigener Button statt nur Klick auf den Listeneintrag
-      const btn = el('button', 'event__show', 'Auf der Karte zeigen');
-      btn.type = 'button';
-      btn.setAttribute('aria-label', `${e.title} auf der Karte zeigen`);
-      btn.addEventListener('click', () => { showOnMap(); mapEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
-      li.querySelector('div').append(btn);
+    // Mehrere Termine am selben Ort teilen sich einen Marker
+    const places = new Map();
+    for (const e of mapped) {
+      const key = `${e.lat.toFixed(5)},${e.lon.toFixed(5)}`;
+      if (!places.has(key)) places.set(key, []);
+      places.get(key).push(e);
     }
-  }
 
-  map.fitBounds(L.latLngBounds(mapped.map((e) => [e.lat, e.lon])), { padding: [40, 40], maxZoom: 13 });
+    const style = { radius: 8, color: '#e6c88c', weight: 2, fillColor: '#c9a45c', fillOpacity: 0.85 };
+    const pastStyle = { radius: 6, color: '#9a9088', weight: 2, fillColor: '#3a3440', fillOpacity: 0.9, dashArray: '2 3' };
+    const activeStyle = { radius: 12, fillColor: '#f6f0e4', fillOpacity: 1 };
+
+    function setActive(ids, on) {
+      for (const id of ids) items.get(id).classList.toggle('is-active', on);
+    }
+
+    // Orte nur mit vergangenen Terminen zuerst zeichnen, damit kommende obenauf liegen
+    const groups = [...places.values()].sort((a, b) => a.every((e) => e.past) ? -1 : b.every((e) => e.past) ? 1 : 0);
+    for (const group of groups) {
+      const popup = el('div');
+      group.forEach((e, i) => {
+        if (i) popup.append(el('hr'));
+        popup.append(
+          el('strong', null, e.title),
+          el('span', 'popup__when', `${e.past ? 'Vergangen · ' : ''}${fShort.format(startOf(e))} · ${whenText(e)}`),
+          el('span', null, e.location),
+        );
+      });
+      const ids = group.map((e) => e.id);
+      // Ort nur mit vergangenen Terminen -> grauer, gestrichelter Marker
+      const base = group.every((e) => e.past) ? pastStyle : style;
+      const marker = L.circleMarker([group[0].lat, group[0].lon], base).addTo(map).bindPopup(popup);
+      marker.on('popupopen', () => { marker.setStyle(activeStyle); setActive(ids, true); });
+      marker.on('popupclose', () => { marker.setStyle(base); setActive(ids, false); });
+
+      for (const e of group) {
+        const li = items.get(e.id);
+        li.classList.add('event--mapped');
+        const showOnMap = () => {
+          map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 12), { duration: 0.8 });
+          marker.openPopup();
+        };
+        li.addEventListener('click', (ev) => {
+          if (ev.target.closest('a, button')) return;
+          showOnMap();
+        });
+        // Für Tastatur und Screenreader: eigener Button statt nur Klick auf den Listeneintrag
+        const btn = el('button', 'event__show', 'Auf der Karte zeigen');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `${e.title} auf der Karte zeigen`);
+        btn.addEventListener('click', () => { showOnMap(); mapEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+        li.querySelector('div').append(btn);
+      }
+    }
+
+    map.fitBounds(L.latLngBounds(mapped.map((e) => [e.lat, e.lon])), { padding: [40, 40], maxZoom: 13 });
+  }
 
   function showEmpty(text) {
     list.textContent = '';

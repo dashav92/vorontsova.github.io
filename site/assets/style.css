@@ -100,6 +100,11 @@ blockquote p { font-family: var(--serif); font-style: italic; font-size: clamp(1
 .events__map-wrap { position: sticky; top: 1.5rem; }
 .events__map { height: min(34rem, 70vh); background: var(--ebony-3); border: 1px solid rgba(201, 162, 94, .35); }
 .events__map[hidden] { display: none; }
+.map-consent { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; padding: 1.5rem; text-align: center; }
+.map-consent .button { background: none; font-family: inherit; cursor: pointer; }
+.map-consent .button:hover { background: var(--brass); }
+.map-consent p { max-width: 24rem; margin: 0; font-size: .85rem; line-height: 1.55; color: var(--ivory-2); }
+.map-consent a { color: var(--brass-light); }
 /* OSM-Kacheln an das dunkle, warme Theme angleichen */
 .leaflet-tile-pane { filter: grayscale(1) invert(1) sepia(.35) hue-rotate(-12deg) brightness(.85) contrast(.92); }
 .leaflet-container { background: var(--ebony-3); font-family: var(--sans); }
