@@ -156,6 +156,13 @@ function queryVariants(location) {
     variants.push(parts.slice(1)); // ohne führenden Saal-/Hausnamen
     if (hasZip) variants.push(zipOnly.slice(1));
   }
+  // Letzter Versuch: Ortsteil nach dem Bindestrich weglassen ("Erkrath-Hochdal" -> "Erkrath"),
+  // nur zusammen mit einer Straße samt Hausnummer, damit kein falscher Ort getroffen wird
+  const street = parts.findIndex((p) => /^\D+\s\d+\s?[a-z]?$/i.test(p));
+  if (street >= 0) {
+    const noDistrict = parts.map((p, i) => (i > street ? p.replace(/-\p{Lu}.*$/u, '') : p));
+    if (noDistrict.some((p, i) => p !== parts[i])) variants.push(noDistrict.slice(street));
+  }
   // Nie nur nach einem einzelnen Rest wie "Deutschland" suchen
   const ok = (v) => v.length > 1 || parts.length === 1;
   return [...new Set(variants.filter(ok).map((v) => v.join(', ')))];
