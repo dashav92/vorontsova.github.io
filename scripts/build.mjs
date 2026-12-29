@@ -7,6 +7,7 @@
 // Aufruf:  node scripts/build.mjs            (echter Kalender)
 //          node scripts/build.mjs --sample   (Beispieldaten aus sample/sample.ics)
 
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -232,6 +233,19 @@ await cp(path.join(root, 'site'), dist, { recursive: true });
 for (const [lang, file] of [['de', 'index.html'], ['en', 'en/index.html']]) {
   const template = await readFile(path.join(root, 'site', file), 'utf8');
   await writeFile(path.join(dist, file), renderPage(template, events, config, lang));
+}
+
+// CSS und JavaScript mit Prüfsumme verlinken (style.css?v=…): Browser laden geänderte Dateien
+// sofort neu, statt neues HTML mit einer alten, zwischengespeicherten Datei zu mischen
+for (const file of ['index.html', 'en/index.html', 'impressum.html', 'datenschutz.html']) {
+  const page = path.join(dist, file);
+  let html = await readFile(page, 'utf8');
+  for (const [attr, url] of html.matchAll(/(?:href|src)="((?:\.\.\/)?(?:assets|vendor)\/[^"?]+\.(?:css|js))"/g)) {
+    const content = await readFile(path.join(path.dirname(page), url));
+    const version = createHash('sha256').update(content).digest('hex').slice(0, 10);
+    html = html.replace(attr, () => attr.replace(url, `${url}?v=${version}`));
+  }
+  await writeFile(page, html);
 }
 
 const mapped = events.filter((e) => e.lat != null).length;
