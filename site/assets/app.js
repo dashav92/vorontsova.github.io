@@ -1,6 +1,49 @@
 // Systemeinstellung „Bewegung reduzieren“
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+// Texte je nach Sprache der Seite (<html lang>), Gegenstück in scripts/render.mjs
+const isEnglish = document.documentElement.lang === 'en';
+const base = isEnglish ? '../' : ''; // die englische Seite liegt in en/
+const T = isEnglish
+  ? {
+      locale: 'en-GB',
+      image: (n, total, alt) => `Image ${n} of ${total}: ${alt}`,
+      time: (t) => t,
+      until: (d) => `until ${d}`,
+      past: 'Past',
+      tickets: 'Tickets & info',
+      newTab: 'opens in a new tab',
+      empty: 'No concerts are currently announced. New dates will follow soon.',
+      loadMap: 'Load map',
+      mapNote: 'Loading the map transmits your IP address to OpenStreetMap. ',
+      privacy: 'Privacy policy (in German)',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      close: 'Close',
+      contributors: 'contributors',
+      show: 'Show on map',
+      showLabel: (title) => `Show on map: ${title}`,
+    }
+  : {
+      locale: 'de-DE',
+      image: (n, total, alt) => `Bild ${n} von ${total}: ${alt}`,
+      time: (t) => `${t} Uhr`,
+      until: (d) => `bis ${d}`,
+      past: 'Vergangen',
+      tickets: 'Karten & Infos',
+      newTab: 'öffnet neuen Tab',
+      empty: 'Zurzeit sind keine Konzerte angekündigt. Neue Termine folgen in Kürze.',
+      loadMap: 'Karte laden',
+      mapNote: 'Beim Laden der Karte wird Ihre IP-Adresse an OpenStreetMap übertragen. ',
+      privacy: 'Mehr zum Datenschutz',
+      zoomIn: 'Karte vergrößern',
+      zoomOut: 'Karte verkleinern',
+      close: 'Schließen',
+      contributors: 'Mitwirkende',
+      show: 'Auf der Karte zeigen',
+      showLabel: (title) => `${title} auf der Karte zeigen`,
+    };
+
 // Galerie: Klick auf ein Bild öffnet es groß, mit Pfeiltasten blättern.
 (function () {
   const links = [...document.querySelectorAll('#gallery a')];
@@ -16,7 +59,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     img.src = a.href;
     img.alt = a.querySelector('img').alt;
     cap.textContent = a.closest('figure').querySelector('figcaption')?.textContent || '';
-    status.textContent = `Bild ${i + 1} von ${links.length}: ${img.alt}`;
+    status.textContent = T.image(i + 1, links.length, img.alt);
   };
   links.forEach((a, n) => a.addEventListener('click', (ev) => { ev.preventDefault(); show(n); box.showModal(); }));
   box.querySelector('.lightbox__close').addEventListener('click', () => box.close());
@@ -31,14 +74,12 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // Rendert data/events.json (erzeugt von scripts/build.mjs) als Terminliste + Leaflet-Karte.
 (async function () {
-  document.getElementById('year').textContent = new Date().getFullYear();
-
   const list = document.getElementById('event-list');
   const mapEl = document.getElementById('map');
 
   let data;
   try {
-    const res = await fetch('data/events.json', { cache: 'no-cache' });
+    const res = await fetch(`${base}data/events.json`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(res.status);
     data = await res.json();
   } catch (err) {
@@ -48,7 +89,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   }
 
   const tz = data.timeZone || 'Europe/Berlin';
-  const fmt = (opts) => new Intl.DateTimeFormat('de-DE', { timeZone: tz, ...opts });
+  const fmt = (opts) => new Intl.DateTimeFormat(T.locale, { timeZone: tz, ...opts });
   const fDay = fmt({ day: '2-digit' });
   const fMonth = fmt({ month: 'short', year: 'numeric' });
   const fWeekday = fmt({ weekday: 'long' });
@@ -75,15 +116,21 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function whenText(e) {
     const s = startOf(e);
-    if (!e.allDay) return `${fWeekday.format(s)}, ${fTime.format(s)} Uhr`;
+    if (!e.allDay) return `${fWeekday.format(s)}, ${T.time(fTime.format(s))}`;
     const last = endOf(e);
-    return last > s ? `bis ${fShort.format(last)}` : fWeekday.format(s);
+    return last > s ? T.until(fShort.format(last)) : fWeekday.format(s);
   }
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
+    return n;
+  }
+
+  // Titel und Beschreibungen kommen auf Deutsch aus dem Kalender: für Screenreader auszeichnen
+  function german(n) {
+    if (isEnglish) n.lang = 'de';
     return n;
   }
 
@@ -98,21 +145,21 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const body = el('div');
     const title = el(e.past ? 'h4' : 'h3', 'event__title');
-    if (e.past) title.append(el('span', 'event__badge', 'Vergangen'), ' ');
-    title.append(e.title);
+    if (e.past) title.append(el('span', 'event__badge', T.past), ' ');
+    title.append(german(el('span', null, e.title)));
     body.append(title);
     const meta = el('p', 'event__meta');
     meta.append(el('span', null, whenText(e)));
     if (e.location) meta.append(el('span', null, e.location));
     body.append(meta);
-    if (e.description && !e.past) body.append(el('p', 'event__desc', e.description));
+    if (e.description && !e.past) body.append(german(el('p', 'event__desc', e.description)));
     // Ticket-Link nur bei kommenden Terminen
     if (!e.past && e.url && /^https?:\/\//.test(e.url)) {
-      const a = el('a', 'event__link', 'Karten & Infos');
+      const a = el('a', 'event__link', T.tickets);
       a.href = e.url;
       a.target = '_blank';
       a.rel = 'noopener';
-      a.setAttribute('aria-label', `Karten & Infos: ${e.title} (öffnet neuen Tab)`);
+      a.setAttribute('aria-label', `${T.tickets}: ${e.title} (${T.newTab})`);
       body.append(a);
     }
 
@@ -126,7 +173,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   document.getElementById('past-list').textContent = '';
   document.getElementById('past-events').hidden = true;
   if (upcoming.length) upcoming.forEach((e) => render(e, list));
-  else list.append(el('li', 'events__empty', 'Zurzeit sind keine Konzerte angekündigt. Neue Termine folgen in Kürze.'));
+  else list.append(el('li', 'events__empty', T.empty));
 
   if (past.length) {
     const pastList = document.getElementById('past-list');
@@ -135,7 +182,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   }
 
   if (!events.length) {
-    showEmpty('Zurzeit sind keine Konzerte angekündigt. Neue Termine folgen in Kürze.');
+    showEmpty(T.empty);
     return;
   }
 
@@ -150,11 +197,11 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Datenschutz: Erst nach Klick werden Kacheln von OpenStreetMap geladen (dabei geht die
   // IP-Adresse dorthin). Die Zustimmung wird nicht gespeichert und gilt bis zum Neuladen.
   const consent = el('div', 'map-consent');
-  const loadBtn = el('button', 'button', 'Karte laden');
+  const loadBtn = el('button', 'button', T.loadMap);
   loadBtn.type = 'button';
-  const note = el('p', null, 'Beim Laden der Karte wird Ihre IP-Adresse an OpenStreetMap übertragen. ');
-  const more = el('a', null, 'Mehr zum Datenschutz');
-  more.href = 'datenschutz.html#karte';
+  const note = el('p', null, T.mapNote);
+  const more = el('a', null, T.privacy);
+  more.href = `${base}datenschutz.html#karte`;
   note.append(more);
   consent.append(loadBtn, note);
   mapEl.append(consent);
@@ -170,13 +217,13 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       zoomControl: false,
       zoomAnimation: !reducedMotion.matches,
     });
-    L.control.zoom({ zoomInTitle: 'Karte vergrößern', zoomOutTitle: 'Karte verkleinern' }).addTo(map);
+    L.control.zoom({ zoomInTitle: T.zoomIn, zoomOutTitle: T.zoomOut }).addTo(map);
     mapEl.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') map.closePopup(); });
     // Leaflet-Präfix ohne Flagge; die OSM-Namensnennung unten bleibt (Pflicht laut ODbL)
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
+      attribution: `© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>${isEnglish ? ' ' : '-'}${T.contributors}`,
     }).addTo(map);
 
     // Mehrere Termine am selben Ort teilen sich einen Marker
@@ -204,8 +251,8 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       group.forEach((e, i) => {
         if (i) popup.append(el('hr'));
         popup.append(
-          el('strong', null, e.title),
-          el('span', 'popup__when', `${e.past ? 'Vergangen · ' : ''}${fShort.format(startOf(e))} · ${whenText(e)}`),
+          german(el('strong', null, e.title)),
+          el('span', 'popup__when', `${e.past ? `${T.past} · ` : ''}${fShort.format(startOf(e))} · ${whenText(e)}`),
           el('span', null, e.location),
         );
       });
@@ -216,7 +263,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       marker.on('popupopen', (ev) => {
         marker.setStyle(activeStyle);
         setActive(ids, true);
-        ev.popup.getElement().querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', 'Schließen');
+        ev.popup.getElement().querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', T.close);
       });
       marker.on('popupclose', (ev) => {
         marker.setStyle(base);
@@ -239,9 +286,9 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
           showOnMap();
         });
         // Für Tastatur und Screenreader: eigener Button statt nur Klick auf den Listeneintrag
-        const btn = el('button', 'event__show', 'Auf der Karte zeigen');
+        const btn = el('button', 'event__show', T.show);
         btn.type = 'button';
-        btn.setAttribute('aria-label', `${e.title} auf der Karte zeigen`);
+        btn.setAttribute('aria-label', T.showLabel(e.title));
         btn.addEventListener('click', () => {
           showOnMap();
           opener = btn;

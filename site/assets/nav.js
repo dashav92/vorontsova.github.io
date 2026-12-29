@@ -7,3 +7,9 @@
   update();
   window.addEventListener('scroll', update, { passive: true });
 })();
+
+// Jahreszahl im Footer aktuell halten (auf allen Seiten)
+(function () {
+  const year = document.getElementById('year');
+  if (year) year.textContent = new Date().getFullYear();
+})();

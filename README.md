@@ -42,9 +42,11 @@ npm run serve          # http://localhost:8080
 
 ## Anpassen
 
-- Texte: `site/index.html`
+- Texte: `site/index.html` (Deutsch) und `site/en/index.html` (Englisch). Änderungen immer in beiden Dateien eintragen.
+- Texte bei Terminen, Karte und Bildansicht: `T` in `site/assets/app.js` und `TEXT` in `scripts/render.mjs`, jeweils für beide Sprachen
 - Impressum und Datenschutz: `site/impressum.html`, `site/datenschutz.html`
-- Galerie: Bilder in `site/assets/galerie/` (je `name.jpg` und `name-klein.jpg`), Einträge in `site/index.html` im Abschnitt `#galerie`, Quellen in `site/assets/galerie/QUELLEN.md`
+- Aufnahmen: Links zu YouTube im Abschnitt `#aufnahmen` beider Startseiten (nicht eingebettet, daher ohne Einwilligung)
+- Galerie: Bilder in `site/assets/galerie/` (je `name.jpg` und `name-klein.jpg`), Einträge in `site/index.html` und `site/en/index.html` im Abschnitt `#galerie`, Quellen in `site/assets/galerie/QUELLEN.md`
 - Logo: `site/assets/logo/` (transparente Variante oben links, dunkle Kachel als Favicon/App-Symbol)
 - Hero-Bild: `site/assets/hero.svg` ersetzen (oder `hero.jpg` und `src` in `index.html` ändern)
 - Farben: CSS-Variablen oben in `site/assets/style.css`
