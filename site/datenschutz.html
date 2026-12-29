@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.classList.add('js')</script><!-- Handy-Menü nur einklappen, wenn JavaScript läuft -->
   <title>Datenschutz – Daria Vorontsova</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0f0c14">
@@ -18,8 +19,10 @@
 <header class="page-header topbar">
   <nav class="nav" aria-label="Hauptnavigation">
     <a class="nav__brand" href="index.html#top" aria-label="Startseite – Daria Vorontsova"><img src="assets/logo/dv-logo-transparent.svg" alt="" width="48" height="48"></a>
-    <ul>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu">Menü</button>
+    <ul id="menu">
       <li><a href="index.html#ueber">Biografie</a></li>
+      <li><a href="index.html#aufnahmen">Aufnahmen</a></li>
       <li><a href="index.html#konzerte">Konzerte</a></li>
       <li><a href="index.html#galerie">Galerie</a></li>
       <li><a href="index.html#kontakt">Kontakt</a></li>

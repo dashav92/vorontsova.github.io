@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.classList.add('js')</script><!-- Handy-Menü nur einklappen, wenn JavaScript läuft -->
   <title>Daria Vorontsova – Harpsichordist &amp; Pianist</title>
   <meta name="description" content="Daria Vorontsova, harpsichordist and pianist. Contemporary music and historical performance practice. Biography and upcoming concerts.">
   <link rel="canonical" href="https://vorontsova.de/en/">
@@ -41,13 +42,15 @@
   <div class="topbar">
   <nav class="nav" aria-label="Main navigation">
     <a class="nav__brand" href="#top" aria-label="Home – Daria Vorontsova"><img src="../assets/logo/dv-logo-transparent.svg" alt="" width="48" height="48"></a>
-    <ul>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul id="menu">
       <li><a href="#ueber">Biography</a></li>
+      <li><a href="#aufnahmen">Recordings</a></li>
       <li><a href="#konzerte">Concerts</a></li>
       <li><a href="#galerie">Gallery</a></li>
       <li><a href="#kontakt">Contact</a></li>
-      <li class="nav__lang"><a href="../" hreflang="de" lang="de" aria-label="DE – Deutsche Version">DE</a></li>
     </ul>
+    <a class="nav__lang" href="../" hreflang="de" lang="de" aria-label="DE – Deutsche Version">DE</a>
   </nav>
   </div>
   <div class="hero__content">
