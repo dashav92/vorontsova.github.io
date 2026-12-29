@@ -1,3 +1,6 @@
+// Systemeinstellung „Bewegung reduzieren“
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 // Galerie: Klick auf ein Bild öffnet es groß, mit Pfeiltasten blättern.
 (function () {
   const links = [...document.querySelectorAll('#gallery a')];
@@ -5,6 +8,7 @@
   if (!links.length || !box || !box.showModal) return;
   const img = box.querySelector('img');
   const cap = box.querySelector('figcaption');
+  const status = document.getElementById('lightbox-status'); // Ansage für Screenreader
   let i = 0;
   const show = (n) => {
     i = (n + links.length) % links.length;
@@ -12,6 +16,7 @@
     img.src = a.href;
     img.alt = a.querySelector('img').alt;
     cap.textContent = a.closest('figure').querySelector('figcaption')?.textContent || '';
+    status.textContent = `Bild ${i + 1} von ${links.length}: ${img.alt}`;
   };
   links.forEach((a, n) => a.addEventListener('click', (ev) => { ev.preventDefault(); show(n); box.showModal(); }));
   box.querySelector('.lightbox__close').addEventListener('click', () => box.close());
@@ -160,7 +165,13 @@
   });
 
   function loadMap() {
-    const map = L.map(mapEl, { scrollWheelZoom: false });
+    const map = L.map(mapEl, {
+      scrollWheelZoom: false,
+      zoomControl: false,
+      zoomAnimation: !reducedMotion.matches,
+    });
+    L.control.zoom({ zoomInTitle: 'Karte vergrößern', zoomOutTitle: 'Karte verkleinern' }).addTo(map);
+    mapEl.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') map.closePopup(); });
     // Leaflet-Präfix ohne Flagge; die OSM-Namensnennung unten bleibt (Pflicht laut ODbL)
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -188,6 +199,8 @@
     const groups = [...places.values()].sort((a, b) => a.every((e) => e.past) ? -1 : b.every((e) => e.past) ? 1 : 0);
     for (const group of groups) {
       const popup = el('div');
+      popup.tabIndex = -1; // per Skript fokussierbar, damit Screenreader den Inhalt vorlesen
+      let opener = null; // Button, zu dem der Fokus nach dem Schließen zurückkehrt
       group.forEach((e, i) => {
         if (i) popup.append(el('hr'));
         popup.append(
@@ -200,14 +213,25 @@
       // Ort nur mit vergangenen Terminen -> grauer, gestrichelter Marker
       const base = group.every((e) => e.past) ? pastStyle : style;
       const marker = L.circleMarker([group[0].lat, group[0].lon], base).addTo(map).bindPopup(popup);
-      marker.on('popupopen', () => { marker.setStyle(activeStyle); setActive(ids, true); });
-      marker.on('popupclose', () => { marker.setStyle(base); setActive(ids, false); });
+      marker.on('popupopen', (ev) => {
+        marker.setStyle(activeStyle);
+        setActive(ids, true);
+        ev.popup.getElement().querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', 'Schließen');
+      });
+      marker.on('popupclose', (ev) => {
+        marker.setStyle(base);
+        setActive(ids, false);
+        if (opener && ev.popup.getElement()?.contains(document.activeElement)) opener.focus();
+        opener = null;
+      });
 
       for (const e of group) {
         const li = items.get(e.id);
         li.classList.add('event--mapped');
         const showOnMap = () => {
-          map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 12), { duration: 0.8 });
+          const zoom = Math.max(map.getZoom(), 12);
+          if (reducedMotion.matches) map.setView(marker.getLatLng(), zoom, { animate: false });
+          else map.flyTo(marker.getLatLng(), zoom, { duration: 0.8 });
           marker.openPopup();
         };
         li.addEventListener('click', (ev) => {
@@ -218,7 +242,12 @@
         const btn = el('button', 'event__show', 'Auf der Karte zeigen');
         btn.type = 'button';
         btn.setAttribute('aria-label', `${e.title} auf der Karte zeigen`);
-        btn.addEventListener('click', () => { showOnMap(); mapEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+        btn.addEventListener('click', () => {
+          showOnMap();
+          opener = btn;
+          popup.focus({ preventScroll: true });
+          mapEl.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
+        });
         li.querySelector('div').append(btn);
       }
     }
